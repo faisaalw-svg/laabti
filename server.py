@@ -31,7 +31,8 @@ def mafia(a,d):
  if a=='/m/create':
   name=d['name'].strip(); assert 0<len(name)<=40
   r=secrets.token_urlsafe(6); t=secrets.token_urlsafe(24)
-  games[r]={'host':t,'players':{t:{'name':name,'alive':True,'role':''}},'phase':'lobby','seq':0,'votes':{},'news':'','paused':False,'until':0,'winner':''}
+  games[r]={'spectator':not d.get('play',True),'host':t,'players':{t:{'name':name,'alive':True,'role':''}},'phase':'lobby','seq':0,'votes':{},'news':'','paused':False,'until':0,'winner':''}
+  if games[r]['spectator']: games[r]['players'][t]['alive']=False
   return {'room':r,'token':t}
  g=games[d['room']]; p=g['players']; t=d.get('token')
  if a=='/m/join':
@@ -41,9 +42,10 @@ def mafia(a,d):
  assert t in p
  host=t==g['host']
  if a=='/m/start':
-  assert host and g['phase'] in ('lobby','end') and len(p)>=4
-  roles=['mafia']*(2 if len(p)>6 else 1)+['doctor','elder']; roles+=['citizen']*(len(p)-len(roles)); random.shuffle(roles)
-  for v,role in zip(p.values(),roles): v.update(role=role,alive=True,clue='')
+  assert host and g['phase'] in ('lobby','end') and len(p)-int(g['spectator'])>=4
+  active=[v for k,v in p.items() if not (g['spectator'] and k==g['host'])]; roles=['mafia']*(2 if len(active)>6 else 1)+['doctor','elder']; roles+=['citizen']*(len(active)-len(roles)); random.shuffle(roles)
+  for v,role in zip(active,roles): v.update(role=role,alive=True,clue='')
+  if g['spectator']: p[g['host']].update(role='',alive=False,clue='')
   g.update(phase='mafia',votes={},paused=False,until=time.time()+35,news='',winner='',seq=g['seq']+1)
  if a=='/m/control':
   assert host
@@ -66,7 +68,7 @@ def mafia(a,d):
   g['votes'][t]=target
   if phase=='elder': p[t]['clue']=p[target]['name']+(' مافيا' if p[target]['role']=='mafia' else ' ليس مافيا')
  if not g['paused'] and phase in ('mafia','doctor','elder','talk','vote'):
-  if time.time()>=g['until'] or (phase!='talk' and all(k in g['votes'] for k in p if eligible(k))): advance(g)
+  if time.time()>=g['until'] or (phase=='vote' and all(k in g['votes'] for k in p if eligible(k))): advance(g)
  phase=g['phase']
  return {'phase':phase,'seq':g['seq'],'host':host,'role':p[t]['role'] if phase!='lobby' else '', 'alive':p[t]['alive'],'clue':p[t].get('clue',''),'news':g['news'],'winner':g['winner'],'paused':g['paused'],'seconds':max(0,int(g['remaining'] if g['paused'] else g['until']-time.time())),'can':not g['paused'] and eligible(t) and t not in g['votes'],'players':[{'id':i,'name':p[k]['name'],'alive':p[k]['alive'],'mate':p[t]['role']=='mafia' and p[k]['role']=='mafia','self':k==t} for i,k in ids.items()]}
 
