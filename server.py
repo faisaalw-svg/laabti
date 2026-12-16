@@ -27,7 +27,7 @@ def mafia(a,d):
    else: g['news']='تعادل التصويت'
   nxt={'mafia':'doctor','doctor':'elder','elder':'talk','talk':'vote','vote':'mafia'}[phase]
   win=winner()
-  g.update(phase='end' if win else nxt,winner=win,votes={},until=time.time()+ (60 if nxt=='talk' else 35),seq=g['seq']+1)
+  g.update(phase='end' if win else nxt,winner=win,votes={},until=time.time()+ (180 if nxt=='talk' else 60),seq=g['seq']+1)
  if a=='/m/create':
   name=d['name'].strip(); assert 0<len(name)<=40
   r=secrets.token_urlsafe(6); t=secrets.token_urlsafe(24)
@@ -46,7 +46,7 @@ def mafia(a,d):
   active=[v for k,v in p.items() if not (g['spectator'] and k==g['host'])]; roles=['mafia']*(2 if len(active)>6 else 1)+['doctor','elder']; roles+=['citizen']*(len(active)-len(roles)); random.shuffle(roles)
   for v,role in zip(active,roles): v.update(role=role,alive=True,clue='')
   if g['spectator']: p[g['host']].update(role='',alive=False,clue='')
-  g.update(phase='mafia',votes={},paused=False,until=time.time()+35,news='',winner='',seq=g['seq']+1)
+  g.update(phase='mafia',votes={},paused=False,until=time.time()+60,news='',winner='',seq=g['seq']+1)
  if a=='/m/control':
   assert host
   cmd=d['cmd']
